@@ -27,7 +27,7 @@ const sample=()=>({sample:true,
 let S,wd0;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S&&window.claude?.hot?.data?.S)S=window.claude.hot.data.S;
-if(!S||S.sample){const ph=S?.vision||[];S={sample:false,profile:{name:'',word:'',phrase:'',theme:S?.profile?.theme||'rosa'},goals:[],habits:[],days:{},weeks:{},months:{},events:{},reflex:[],vision:ph,balance:{},letter:'',sealed:false};}
+if(!S||S.sample||!S.fresh27){const ph=S?.vision||[];S={sample:false,fresh27:true,profile:{name:'',word:'',phrase:'',theme:S?.profile?.theme||'rosa'},goals:[],habits:[],days:{},weeks:{},months:{},events:{},reflex:[],vision:ph,balance:{},letter:'',sealed:false};}
 S.events??={};S.balance??={};if(Array.isArray(S.vision))S.vision=S.vision.slice(0,6);S.reflex??=[];S.vision??=[];if(S.sealed===undefined)S.sealed=false;delete S.boards;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar: el espacio está lleno. Probá con fotos más livianas.')}};
 window.claude?.hot?.snapshot?.(()=>({S}));
@@ -340,7 +340,7 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-copy')){try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Copiado. Pegalo en Notas para guardarlo.')}catch(x){toast('No se pudo copiar desde acá.')}}
  if(b.hasAttribute('data-paste')){const box=b.closest('form');if(box.querySelector('#f-import'))return;box.insertAdjacentHTML('beforeend',`<div class="field"><label for="f-import">Pegá acá tu código</label><textarea id="f-import"></textarea><button type="button" class="btn ghost" data-doimport style="margin-top:6px">Cargar</button></div>`)}
  if(b.hasAttribute('data-doimport')){try{const n=JSON.parse(document.getElementById('f-import').value);if(!n.profile||!n.habits)throw 0;S=n;save();b.closest('.dlg').remove();render();toast('¡Listo! Datos cargados.')}catch(x){toast('Ese código no parece ser de tu planner.')}}
- if(b.hasAttribute('data-clear')){S.goals=[];S.habits=[];S.days={};S.weeks={};S.months={};S.events={};S.reflex=[];S.sample=false;save();b.closest('.dlg').remove();render();toast('Listo, empezás de cero.')}
+ if(b.hasAttribute('data-clear')){S.goals=[];S.habits=[];S.days={};S.weeks={};S.months={};S.events={};S.reflex=[];S.sample=false;S.profile.name='';S.profile.word='';S.profile.phrase='';S.letter='';S.balance={};save();b.closest('.dlg').remove();render();toast('Listo, empezás de cero.')}
 });
 
 render();
