@@ -27,8 +27,8 @@ const sample=()=>({sample:true,
 let S,wd0;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S&&window.claude?.hot?.data?.S)S=window.claude.hot.data.S;
-if(!S){S=sample();{const wd=weekDays();S.goals[0].steps[1].on=iso(wd[0]);S.goals[0].steps[0].on=iso(wd[0]);S.goals[1].steps[0].on=iso(wd[1])}{const t=new Date(),a=iso(t),b=new Date(t);b.setDate(t.getDate()+2);S.events[a]=[{id:uid(),time:'09:30',title:'Pilates',d:true},{id:uid(),time:'11:00',title:'Bloque de foco: propuesta',d:false},{id:uid(),time:'15:00',title:'Responder correos',d:false},{id:uid(),time:'18:00',title:'Café con Juli',d:false}];wd0=weekDays();['bien','tranqui','radiante'].forEach((m,i)=>{if(wd0[i]&&iso(wd0[i])<=a)S.days[iso(wd0[i])]={top3:[{t:'',d:false},{t:'',d:false},{t:'',d:false}],water:0,mood:m,note:'',grat:''}});S.events[iso(b)]=[{id:uid(),time:'11:00',title:'Prueba de vestido'}];S.reflex=[{id:uid(),date:a,text:'Me di cuenta de que cuando planifico la noche anterior, el día fluye mucho mejor.'}]}const wd=weekDays();S.habits.forEach((h,i)=>wd.slice(0,(new Date().getDay()+6)%7).forEach((d,j)=>{if((j+i)%3)h.log[iso(d)]=1}))}
-S.events??={};S.balance??={};if(Array.isArray(S.vision))S.vision=S.vision.slice(0,5);S.reflex??=[];S.vision??=[];if(S.sealed===undefined)S.sealed=false;delete S.boards;
+if(!S||S.sample){const ph=S?.vision||[];S={sample:false,profile:{name:'',word:'',phrase:'',theme:S?.profile?.theme||'rosa'},goals:[],habits:[],days:{},weeks:{},months:{},events:{},reflex:[],vision:ph,balance:{},letter:'',sealed:false};}
+S.events??={};S.balance??={};if(Array.isArray(S.vision))S.vision=S.vision.slice(0,6);S.reflex??=[];S.vision??=[];if(S.sealed===undefined)S.sealed=false;delete S.boards;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar: el espacio está lleno. Probá con fotos más livianas.')}};
 window.claude?.hot?.snapshot?.(()=>({S}));
 
@@ -73,7 +73,7 @@ const nextIdx=g=>{const d=day(),f=(d.focus??={})[g.id];if(f!==undefined&&g.steps
 const stepsWeek=()=>{const wd=weekDays().map(iso);return S.goals.reduce((n,g)=>n+g.steps.filter(s=>s.d&&wd.includes(s.on)).length,0)};
 const doneToday=()=>S.goals.reduce((n,g)=>n+g.steps.filter(s=>s.d&&s.on===today()).length,0);
 function goalsToday(){
- if(!S.goals.length)return `<div class="card"><h2>Hoy por tus metas</h2><p class="hint">Todavía no tenés metas. Creá una y acá vas a ver tu paso de cada día.</p><button class="btn" data-go="metas">Crear mi primera meta</button></div>`;
+ if(!S.goals.length)return `<div class="card span3" style="grid-column:1/-1"><h2>Hoy por tus metas</h2><p class="hint">Todavía no tenés metas. Creá una y acá vas a ver tu paso de cada día.</p><button class="btn" data-go="metas">Crear mi primera meta</button></div>`;
  const n=doneToday();
  return `<div class="card span3" style="grid-column:1/-1"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Hoy por tus metas</h2><p class="hint">Un paso chiquito por meta. Lo grande se arma así.</p></div>${n?`<span class="tag">${n} ${n>1?'pasos':'paso'} hoy</span>`:''}</div>
  <div class="grid">${S.goals.map(g=>{const k=g.steps.filter(s=>s.d).length,t=g.steps.length,pc=t?Math.round(k/t*100):0,i=nextIdx(g),st=g.steps[i];
@@ -85,7 +85,7 @@ function goalsToday(){
 }
 function vInicio(){
  const items=[['metas','Metas'],['habitos','Hábitos'],['agenda','Mi semana'],['reflex','Reflexión'],['hoy','Mi día'],['vision','Visión']];
- return `<section class="splash ${firstOpen?'intro':'menu'}" id="splash" data-skip><div class="orbit"><div class="glow"></div><div class="yr"><b>2027</b><span>La vida que quiere ${esc(S.profile.name||'')}</span></div>
+ return `<section class="splash ${firstOpen?'intro':'menu'}" id="splash" data-skip><div class="orbit"><div class="glow"></div><div class="yr"><b>2027</b><span>${S.profile.name?'La vida que quiere '+esc(S.profile.name):'La vida que quiero'}</span></div>
  </div></section>`;
 }
 let introT,firstOpen=true;
@@ -231,14 +231,13 @@ const VB={
  celu:{a:'1/1/4/2',b:'4/1/7/2',c:'7/1/10/2',y:'1/2/3/3',d:'3/2/5/3',f:'5/2/8/3',e:'8/2/10/3'},
  a4:{a:'1/1/5/2',b:'5/1/9/2',c:'1/2/4/3',y:'4/2/6/3',d:'6/2/9/3',e:'1/3/6/4',f:'6/3/9/4'}};
 function vVision(){
- const f=S.vfmt||(innerWidth<700?'celu':'compu'),L=VB[f],slots=['a','b','c','d','e'];
+ const f=S.vfmt||(innerWidth<700?'celu':'compu'),L=VB[f],slots=['a','b','c','d','e','f'];
  const ph=i=>S.vision[i];
  const tiles=slots.map((k,i)=>`<div class="slot" style="grid-area:${L[k]}" ${ph(i)?`data-ph="${ph(i)}"`:''}>${ph(i)?`<img alt="Foto ${i+1} del tablero"><button class="x" data-delslot="${i}" aria-label="Sacar foto">×</button>`:''}<label for="vs${i}" aria-label="${ph(i)?'Cambiar':'Sumar'} foto ${i+1}">${ph(i)?'':'+'}</label><input type="file" accept="image/*" id="vs${i}" data-vslot="${i}"></div>`).join('');
- const phrase=S.vphrase??'Luckiest girl in the world.';
+ if(S.vphrase==='Luckiest girl in the world.')S.vphrase='';const phrase=S.vphrase??'';
  return head('Mi <em>visión</em>','Tocá cada espacio para poner tu foto.')+
  `<div class="tabs">${[['compu','Computadora'],['celu','Celular'],['a4','Hoja A4']].map(([k,l])=>`<button class="pill" data-vfmt="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>
- <div class="board2 ${f}"><div class="vb ${f}" id="collage">${tiles}<div class="yr" style="grid-area:${L.y}">2027</div><div class="fr" style="grid-area:${L.f}"><span id="frtext">${esc(phrase)}</span></div></div>
- <div class="field"><input id="vphrase" data-vphrase value="${esc(phrase)}" placeholder="Frase de este tablero" aria-label="Frase de este tablero"></div></div>
+ <div class="board2 ${f}"><div class="vb ${f}" id="collage">${tiles}<div class="yr" style="grid-area:${L.y}">2027</div></div></div>
  <div class="tip"><b>Para fondo de pantalla:</b> elegí Celular o Computadora y sacale captura. Para imprimir, Hoja A4.</div>`;
 }
 /* fotos en IndexedDB */
